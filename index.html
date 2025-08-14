@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Concentric Triple Tick Clock</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #C4C4C4;
+    display: grid;
+    place-items: center;
+  }
+  canvas {
+    background: #000;
+    border-radius: 15%;
+    display: block;
+    width: min(92vmin, 500px);
+    height: min(92vmin, 500px);
+  }
+</style>
+</head>
+<body>
+  <canvas id="clock" width="700px" height="700px" aria-label="Concentric Triple Tick Clock"></canvas>
+<script>
+function inclusiveActiveCount(valueFloat, total){
+  const n = Math.floor(valueFloat);
+  return Math.min(total, Math.max(1, n + 1));
+}
+function withHiDPIScale(canvas, ctx){
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  const cssW = canvas.clientWidth || canvas.width;
+  const cssH = canvas.clientHeight || canvas.height;
+  canvas.width  = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawTicksRing(ctx, activeCount, totalTicks, color, rInner, rOuter){
+  ctx.lineCap = 'butt';
+  for (let i = 0; i < totalTicks; i++){
+    const angle = (i / totalTicks) * Math.PI * 2 - Math.PI / 2;
+    let inner = rInner;
+    let outer = rOuter;
+    let lw    = 2;
+    if (i % 5 === 0){
+      inner = rInner - (rOuter - rInner) * 0.35;
+      outer = rOuter - (rInner - rOuter) * 0.15;
+      lw    = 2.5;
+    }
+    const x1 = Math.cos(angle) * inner;
+    const y1 = Math.sin(angle) * inner;
+    const x2 = Math.cos(angle) * outer;
+    const y2 = Math.sin(angle) * outer;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = (i < activeCount) ? color : (color + '50');
+    ctx.stroke();
+  }
+}
+function pad2(n){ return String(n).padStart(2,'0'); }
+(function(){
+  const canvas = document.getElementById('clock');
+  const ctx = canvas.getContext('2d');
+  const RED   = '#FF1414';
+  const GREEN = '#52FF54';
+  const BLUE  = '#2BAEFF';
+  function render(){
+    withHiDPIScale(canvas, ctx);
+    const cssW = canvas.clientWidth;
+    const cssH = canvas.clientHeight;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(cssW / 1.5, cssH / 1.5);
+    const size   = Math.min(cssW, cssH);
+    const Rmax   = size * 0.50;
+    const band   = size * 0.040;
+    const gap    = size * 0.04;
+    const hoursOuter  = Rmax;
+    const hoursInner  = hoursOuter - band;
+    const minutesOuter= hoursInner - gap;
+    const minutesInner= minutesOuter - band;
+    const secondsOuter= minutesInner - gap;
+    const secondsInner= secondsOuter - band;
+    const now      = new Date();
+    const hours24  = now.getHours();
+    const minutes  = now.getMinutes();
+    const seconds  = now.getSeconds();
+    const ms       = now.getMilliseconds();
+    const ampm     = hours24 >= 12 ? 'PM' : 'AM';
+    const hr12     = (hours24 % 12) || 12;
+    const secPos   = seconds + ms / 1000;
+    const minPos   = minutes + secPos / 60;
+    const hourPos  = (hours24 % 12) * 5 + minPos / 12;
+    const sActive = inclusiveActiveCount(secPos, 60);
+    const mActive = inclusiveActiveCount(minPos, 60);
+    const hActive = inclusiveActiveCount(hourPos, 60);
+    drawTicksRing(ctx, hActive, 60, BLUE,   hoursInner,   hoursOuter);
+    drawTicksRing(ctx, mActive, 60, RED, minutesInner, minutesOuter);
+    drawTicksRing(ctx, sActive, 60, GREEN,  secondsInner, secondsOuter);
+    const timeText = `${pad2(hr12)}:${pad2(minutes)}:${pad2(seconds)}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFF00';
+    ctx.font = `200 ${Math.round(size * 0.12)}px Poppins`;
+    ctx.fillText(timeText, 0, -size * 0.02);
+    ctx.font = `300 ${Math.round(size * 0.045)}px Poppins`;
+    ctx.fillStyle = '#B8B800';
+    ctx.fillText(ampm, 0, size * 0.055);
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
