@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Exact Triple Tick Clock – Corrected Logic</title>
+<style>
+  body{
+    background: #000000;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:20px;
+    height:100vh;
+    margin:0;
+  }
+  canvas{
+    background: #000000;
+    border-radius:50%;
+  }
+</style>
+</head>
+<body>
+  <canvas id="hoursCanvas"   width="200" height="200"></canvas>
+  <canvas id="minutesCanvas" width="200" height="200"></canvas>
+  <canvas id="secondsCanvas" width="200" height="200"></canvas>
+<script>
+function inclusiveActiveCount(valueFloat, total){
+  const n = Math.floor(valueFloat);              
+  const count = Math.min(total, Math.max(1, n+1)); 
+  return count;
+}
+function drawTicksDial(ctx, activeCount, totalTicks, color, label, valueText, ampm){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,200,200);
+  ctx.translate(100,100);
+  ctx.lineCap = 'butt';
+  for (let i=0;i<totalTicks;i++){
+    const angle = (i/totalTicks)*2*Math.PI - Math.PI/2;
+    let inner = 75; 
+    let outer = 85;   
+    let lw    = 1.5;
+    if (i % 5 === 0){
+      inner = 70;
+      outer = 88;
+      lw    = 2.5;
+    }
+    const x1 = Math.cos(angle)*inner;
+    const y1 = Math.sin(angle)*inner;
+    const x2 = Math.cos(angle)*outer;
+    const y2 = Math.sin(angle)*outer;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.lineWidth  = lw;
+    ctx.strokeStyle = (i < activeCount) ? color : (color + '50'); // dim OFF ticks
+    ctx.stroke();
+  }
+  ctx.fillStyle   = color;
+  ctx.textAlign   = 'center';
+  ctx.textBaseline= 'middle';
+  ctx.font = 'bold 36px Arial';
+  ctx.fillText(valueText, 0, -10);
+  ctx.font = '14px Arial';
+  ctx.fillText(label, 0, 20);
+  if (ampm){
+    ctx.font = '12px Arial';
+    ctx.fillText(ampm, 35, -10);
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+}
+function updateClock(){
+  const now = new Date();
+  const hours24 = now.getHours();     
+  const minutes = now.getMinutes();   
+  const seconds = now.getSeconds();    
+  const ms      = now.getMilliseconds();
+  const ampm = hours24 >= 12 ? 'PM' : 'AM';
+  const hr12 = (hours24 % 12) || 12;
+  const secPos = seconds + ms/1000;           
+  const minPos = minutes + secPos/60;         
+  const hourPos = (hours24 % 12)*5 + minPos/12;   
+  const sActive = inclusiveActiveCount(secPos, 60);
+  const mActive = inclusiveActiveCount(minPos, 60);
+  const hActive = inclusiveActiveCount(hourPos, 60);
+  const hCtx = document.getElementById('hoursCanvas').getContext('2d');
+  const mCtx = document.getElementById('minutesCanvas').getContext('2d');
+  const sCtx = document.getElementById('secondsCanvas').getContext('2d');
+  const RED = '#FF1414';
+  const GREEN = '#52FF54';
+  const BLUE = '#2BAEFF';
+  drawTicksDial(hCtx, hActive, 60, RED, 'Hours',   String(hr12).padStart(2,'0'));
+  drawTicksDial(mCtx, mActive, 60, GREEN, 'Minutes', String(minutes).padStart(2,'0'));
+  drawTicksDial(sCtx, sActive, 60, BLUE, 'Seconds', String(seconds).padStart(2,'0'), ampm);
+  requestAnimationFrame(updateClock);
+}
+updateClock();
+</script>
+</body>
+</html>
